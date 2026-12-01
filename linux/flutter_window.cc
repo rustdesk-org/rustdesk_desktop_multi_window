@@ -16,6 +16,12 @@ bool rustdesk_is_subwindow = false;
 
 GtkWidget *find_gl_area(GtkWidget *widget);
 
+// Added in Flutter 3.27. Declared weak so that this builds with Flutter 3.24,
+// where it is NULL.
+extern "C" void fl_view_set_background_color(FlView* view,
+                                             const GdkRGBA* color)
+    __attribute__((weak));
+
 namespace
 {
 
@@ -75,6 +81,14 @@ FlutterWindow::FlutterWindow(
   GtkWidget *gl_area = find_gl_area(GTK_WIDGET(fl_view));
   if (gl_area != NULL) {
     gtk_gl_area_set_has_alpha(GTK_GL_AREA(gl_area), TRUE);
+  }
+
+  // Flutter >= 3.27 sets up its GtkGLArea for transparency itself (newer
+  // versions do not use one), but fills the view with an opaque black
+  // background unless a transparent background color is set.
+  if (fl_view_set_background_color != nullptr) {
+    const GdkRGBA transparent = {0.0, 0.0, 0.0, 0.0};
+    fl_view_set_background_color(fl_view, &transparent);
   }
 
   GdkScreen* screen_ = gtk_window_get_screen(GTK_WINDOW(window_));
